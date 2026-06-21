@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI가 대신 읽는 시대, 우리는 무엇을 잃고 있는가? - Premium Interactive Report</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.8/dist/web/static/pretendard.css" rel="stylesheet">
+    <style>
+        :root {
+            --glass-bg: rgba(15, 23, 42, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --neon-blue: #3b82f6;
+            --neon-red: #ef4444;
+            --neon-amber: #f59e0b;
+        }
+
+        body { 
+            font-family: 'Pretendard', sans-serif; 
+            background-color: #020617; /* Slate 950 */
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* Dynamic Background Orbs */
+        .bg-orbs {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.4;
+            animation: float 20s infinite alternate ease-in-out;
+        }
+        .orb-1 { width: 500px; height: 500px; background: rgba(59, 130, 246, 0.3); top: -100px; left: -100px; }
+        .orb-2 { width: 600px; height: 600px; background: rgba(239, 68, 68, 0.2); bottom: -200px; right: -100px; animation-delay: -5s; }
+        .orb-3 { width: 400px; height: 400px; background: rgba(139, 92, 246, 0.2); top: 50%; left: 50%; transform: translate(-50%, -50%); animation-delay: -10s; }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(30px, 50px) scale(1.1); }
+        }
+
+        /* Glassmorphism Classes */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            height: 350px;
+            transition: all 0.3s ease;
+        }
+        @media (min-width: 768px) { .chart-container { height: 400px; } }
+
+        /* Smooth Reveal Animation for Text Panel */
+        .content-reveal {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1), transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .content-reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Sidebar Item Hover Animation */
+        .theme-item {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .theme-item:hover {
+            transform: translateX(5px);
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+        .theme-item.active {
+            background: rgba(59, 130, 246, 0.15);
+            border-color: rgba(59, 130, 246, 0.4);
+            box-shadow: inset 4px 0 0 var(--neon-blue);
+        }
+        
+        .num-badge {
+            transition: all 0.3s ease;
+        }
+        .theme-item:hover .num-badge {
+            transform: scale(1.1);
+            background: rgba(59, 130, 246, 0.3);
+            color: #93c5fd;
+        }
+        .theme-item.active .num-badge {
+            background: var(--neon-blue);
+            color: #fff;
+            box-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+        /* Highlight Quote Box */
+        .answer-box {
+            position: relative;
+            z-index: 1;
+        }
+        .answer-box::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(to bottom, var(--neon-blue), var(--neon-amber));
+            border-radius: 4px 0 0 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-500/30">
+
+    <!-- Background Orbs -->
+    <div class="bg-orbs">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <!-- Header Section -->
+    <header class="glass-panel sticky top-0 z-50 border-b-0 border-slate-800/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-indigo-300">
+                        ✨ AI 독서 시대, 우리는 무엇을 잃고 있는가?
+                    </h1>
+                    <p class="mt-2 text-sm md:text-base text-slate-300">
+                        <span class="inline-block px-2 py-0.5 bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-md text-xs font-bold mr-2 mb-1">가상 인터뷰</span>
+                        나오미 S. 배런(Naomi S. Baron) 저서 『Reader Bot』 기반 저자와의 가상 인터뷰 리포트
+                    </p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full z-10 relative">
+        
+        <!-- 도입부 설명 -->
+        <section class="mb-8 glass-panel p-6 rounded-2xl relative overflow-hidden group">
+            <div class="absolute top-0 right-0 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl -mr-20 -mt-20 transition-all duration-1000 group-hover:bg-blue-500/20"></div>
+            <p class="text-slate-300 leading-relaxed text-base md:text-lg relative z-10 font-light">
+                최근 AI에게 논문 요약이나 소설 줄거리를 부탁하는 일이 일상화되었습니다. 이 인터랙티브 대시보드는 원작자 <strong>나오미 S. 배런과의 '가상 인터뷰'</strong> 형식을 빌려, <strong class="text-blue-400 font-semibold">'인간의 깊은 독서'</strong>와 <strong class="text-red-400 font-semibold">'AI의 통계적 처리'</strong>가 어떻게 다른지 탐구합니다. <br>
+                <span class="inline-block mt-3 px-3 py-1 bg-slate-800/80 border border-slate-700 rounded-lg text-sm text-blue-300 animate-pulse">
+                    💡 좌측의 인터뷰 질문을 클릭하여 저자의 통찰과 변화하는 데이터 차트를 확인해 보세요.
+                </span>
+            </p>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 h-full">
+            
+            <!-- Left Sidebar: Navigation List -->
+            <aside class="lg:col-span-4 glass-panel rounded-2xl overflow-hidden flex flex-col h-[500px] lg:h-[700px]">
+                <div class="p-5 border-b border-slate-800/50 bg-slate-900/40">
+                    <h2 class="text-lg font-bold text-slate-200 flex items-center gap-2">
+                        <span class="text-blue-400">🔍</span> 탐색 주제 (10 Themes)
+                    </h2>
+                </div>
+                <ul id="theme-list" class="overflow-y-auto p-3 space-y-2 flex-grow">
+                    <!-- JavaScript로 동적 생성됨 -->
+                </ul>
+            </aside>
+
+            <!-- Right Content Area: Chart & Detailed Text -->
+            <section class="lg:col-span-8 flex flex-col gap-8">
+                
+                <!-- Chart Section -->
+                <div class="glass-panel p-8 rounded-2xl relative">
+                    <h3 class="text-center font-bold text-slate-200 mb-2 text-xl tracking-tight">인간 vs AI: 핵심 역량 비교 프로파일</h3>
+                    <p class="text-center text-sm text-slate-400 mb-6">선택한 주제와 연관된 지표가 차트에서 <span class="text-amber-400 font-bold drop-shadow-[0_0_5px_rgba(245,158,11,0.8)]">주황빛 네온</span>으로 빛납니다.</p>
+                    
+                    <div class="chart-container">
+                        <canvas id="insightChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Text Detail Section -->
+                <div class="glass-panel p-6 md:p-8 rounded-2xl min-h-[350px] flex flex-col justify-center relative overflow-hidden">
+                    
+                    <!-- Placeholder State -->
+                    <div id="empty-state" class="text-center text-slate-500 transition-opacity duration-500">
+                        <div class="text-5xl mb-4 animate-bounce">👆</div>
+                        <p class="text-lg font-light">좌측에서 주제를 선택하여 심층 분석을 확인하세요.</p>
+                    </div>
+
+                    <!-- Content State -->
+                    <div id="content-state" class="hidden content-reveal">
+                        <div class="flex items-center gap-3 mb-6">
+                            <span id="topic-badge" class="px-3 py-1 bg-blue-500/20 text-blue-300 border border-blue-500/30 text-xs font-bold uppercase tracking-wider rounded-full shadow-[0_0_10px_rgba(59,130,246,0.2)]">카테고리</span>
+                            <h2 id="topic-title" class="text-xl md:text-2xl font-bold text-white">제목</h2>
+                        </div>
+
+                        <div class="bg-slate-800/40 p-5 rounded-xl border border-slate-700/50 mb-6 relative overflow-hidden">
+                            <div class="absolute top-0 left-0 w-1 h-full bg-slate-600"></div>
+                            <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Question</h4>
+                            <p id="topic-q" class="text-slate-200 font-medium text-base md:text-lg leading-relaxed"></p>
+                        </div>
+
+                        <div class="answer-box bg-blue-900/10 p-6 rounded-r-xl border border-blue-900/30 border-l-0">
+                            <h4 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                💡 Baron's Insight
+                            </h4>
+                            <p id="topic-a" class="text-slate-300 font-light leading-loose text-base md:text-lg whitespace-pre-line"></p>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // 1. Data Storage
+        const reportData = [
+            { id: 1, category: "사회 현상", title: "연구의 출발점", q: "이 책의 모티브가 된 특정 현상은 무엇이며, 왜 현대 사회에서 시급히 논의되어야 하나요?", a: "오늘날 우리는 의무적으로 읽어야 할 과제나 업무 문서가 있을 때 AI에 크게 의존하곤 합니다. 심지어 채용 과정에서 이력서를 검토하거나 대학 입학 에세이를 평가할 때조차 AI를 활용하는 사례가 급증하고 있죠. 이처럼 인간을 대신해 AI가 텍스트를 읽고 판단하는 현상이 일상화되었기에 이 주제가 시급히 논의되어야 합니다.", chartFocus: [3] },
+            { id: 2, category: "데이터", title: "방법론과 객관성", q: "AI의 '읽기' 과정을 분석하시면서 발견한, 인간의 방식과 가장 대비되는 객관적 사실은 무엇인가요?", a: "인간이 책을 읽을 때 그 본질적인 목적은 '언어적인 의미'를 도출하는 데 있습니다. 인간은 삶의 경험까지 끌어와 글을 이해하지만, AI는 의미를 형성하는 것이 아니라 단순히 통계적인 예측을 실행할 뿐입니다. 개별 단어(토큰)들을 기계적으로 처리하고 그다음 올 단어를 예측하는 것이 AI 독서의 실체입니다.", chartFocus: [0, 4] },
+            { id: 3, category: "사회 구조", title: "구조 vs 개인", q: "AI에 대한 의존이 개인의 나태함 때문인가요, 아니면 효율성을 강요하는 사회 시스템의 문제인가요?", a: "텍스트를 분석하는 능력을 기르고 유지하는 것은 본래 많은 노력이 필요한 일입니다. AI가 텍스트를 대신 분석해 주는 구조 속에서, 우리 인간은 두뇌를 스스로 사용할 기회를 잃게 됩니다. 효율성이라는 이름 아래 인지적인 작업을 무분별하게 맡길수록, 스스로 생각하기 위해 들이는 노력은 점차 줄어들 수밖에 없습니다.", chartFocus: [2, 3] },
+            { id: 4, category: "패러다임", title: "이론의 적용과 한계", q: "기존의 '독서' 패러다임으로는 설명되지 않는 AI 시대만의 새로운 위기가 있다면요?", a: "본래 독서는 단순히 정보를 얻는 것을 넘어 분석, 추론, 반성을 포함하는 '깊은 독서(deep reading)'의 과정입니다. 하지만 AI가 우리를 대신해 책을 읽어주는 패러다임 안에서는 독서를 통한 개인적인 성장이나 내면의 발전을 기대하기란 어렵습니다.", chartFocus: [0, 2] },
+            { id: 5, category: "사각지대", title: "소외된 목소리", q: "거시적인 효율성 뒤에 가려져, AI 요약본으로는 절대 채울 수 없는 인간성의 사각지대는 무엇입니까?", a: "바로 타인을 향한 '공감'입니다. 우리가 문학 작품을 읽는 큰 이유 중 하나는 상상력을 통해 공감 능력을 기르기 위함입니다. 인간은 책을 읽으며 타인이 현실을 경험하고 반응하는 방식에 깊이 공감하죠.\n\n반면, AI가 방대한 문학 작품의 구조를 척척 분석해 낼지라도 정작 AI 자신은 어떤 감정도 느끼지 못하며 동요하지도 않습니다. 따라서 AI가 대신 요약해 준 줄거리를 읽는 것만으로는 인간적인 연민이나 동정심을 기를 수 없습니다.", chartFocus: [1] },
+            { id: 6, category: "정책적 대안", title: "실천적 대안", q: "무분별한 AI 발전 이면에 입법자나 정부 기관이 주목해야 할 제도적 문제점은 무엇인가요?", a: "AI 대형 언어 모델(LLM)이 제 기능을 하려면 제작자가 손에 넣을 수 있는 최대한 많은 데이터를 학습해야 합니다. 이 과정에서 저작권이 있는 수많은 저작물이 훈련 목적으로 무단 복제되고 있습니다. 이는 공정 이용이 아닌 명백한 저작권 침해라는 비판이 거세게 제기되고 있으므로, 이에 대한 정책적 논의가 시급합니다.", chartFocus: [4] },
+            { id: 7, category: "미래 예측", title: "미래의 시나리오", q: "현재의 추세가 이어진다면, 향후 10년 뒤 우리 인간의 인지 능력은 어떤 모습일까요?", a: "독서가 인지 능력을 유지해 준다는 점을 고려할 때, 뇌의 기능 역시 \"사용하지 않으면 잃게 된다(use-it-or-lose-it)\"는 분명한 증거가 존재합니다. 이대로 AI에게 텍스트 분석을 전적으로 의존한다면, 우리는 비판적으로 사고하는 힘을 점진적으로 상실하게 될 것입니다.", chartFocus: [2] },
+            { id: 8, category: "연구 윤리", title: "연구의 딜레마", q: "텍스트 결과를 맹신하는 대중에게 경고하고 싶은 AI 자체의 기술적 결함은 무엇입니까?", a: "AI가 그럴듯한 거짓말을 지어내는 '환각 현상(Hallucination)' 문제를 간과할 수 없습니다. 사실 AI 모델은 본래부터 주어진 데이터를 조합해 '무언가를 지어내도록' 설계되어 있습니다. 우리는 그 결과물이 틀렸다는 것을 알아차렸을 때만 이를 '환각'이라고 부를 뿐이라는 점을 명확히 인식해야 합니다.", chartFocus: [4] },
+            { id: 9, category: "사회적 변화", title: "시민의 역할", q: "이 책을 읽고 문제의식을 느낀 시민들이 일상에서 당장 실천할 수 있는 긍정적인 변화의 첫걸음은 무엇일까요?", a: "봇(Bot)에게 넘겨주는 읽기와 우리 스스로 해내는 읽기 사이에서 현명한 균형을 찾아야 할 때입니다. AI는 업무 효율을 높여주는 훌륭한 도구이지만, 우리의 사고력을 길러주는 '깊은 독서'의 주도권만큼은 인간 스스로 지켜내야 합니다.", chartFocus: [0, 2, 3] },
+            { id: 10, category: "연구 주제", title: "다음의 질문", q: "이 책의 마침표를 찍은 후, 저자님의 머릿속을 맴도는 다음 탐구 주제는 무엇인가요?", a: "편의성을 좇아 AI에게 텍스트를 위임하는 시대에, 우리의 두뇌가 스스로 노력하고 분석할 수 있는 환경을 어떻게 교육 현장과 일상에 다시 정착시킬 수 있을지에 대한 구체적인 방법론이 다음 과제가 될 것입니다.", chartFocus: [2] }
+        ];
+
+        let currentState = { activeId: null, visitedIds: new Set() };
+
+        // Custom Neon Glow Plugin for Chart.js
+        const neonGlowPlugin = {
+            id: 'neonGlow',
+            beforeDatasetDraw: (chart, args) => {
+                const ctx = chart.ctx;
+                ctx.save();
+                ctx.shadowColor = args.meta.dataset.borderColor;
+                ctx.shadowBlur = 15;
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 0;
+            },
+            afterDatasetDraw: (chart) => {
+                chart.ctx.restore();
+            }
+        };
+        Chart.register(neonGlowPlugin);
+
+        // 2. Chart.js Initialization
+        const ctx = document.getElementById('insightChart').getContext('2d');
+        const radarLabels = ['깊은 의미 도출', '공감과 연민', '비판적 추론', '단기 정보 효율성', '통계적 토큰 예측'];
+        
+        const insightChart = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: radarLabels,
+                datasets: [
+                    {
+                        label: '인간의 독서 (Human)',
+                        data: [10, 10, 10, 5, 2],
+                        backgroundColor: 'rgba(59, 130, 246, 0.15)',
+                        borderColor: '#3b82f6',
+                        pointBackgroundColor: '#3b82f6',
+                        pointBorderColor: '#1e293b',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: '#3b82f6',
+                        borderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 7
+                    },
+                    {
+                        label: 'AI의 텍스트 처리 (Bot)',
+                        data: [0, 0, 0, 10, 10],
+                        backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                        borderColor: '#ef4444',
+                        pointBackgroundColor: '#ef4444',
+                        pointBorderColor: '#1e293b',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: '#ef4444',
+                        borderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 7
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)', circular: true },
+                        pointLabels: {
+                            font: { family: "'Pretendard', sans-serif", size: 13, weight: '600' },
+                            color: '#cbd5e1'
+                        },
+                        ticks: { display: false, min: 0, max: 10 }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { 
+                            font: { family: "'Pretendard', sans-serif", size: 13 }, 
+                            color: '#94a3b8',
+                            usePointStyle: true, 
+                            padding: 25 
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                        titleColor: '#f8fafc',
+                        bodyColor: '#cbd5e1',
+                        borderColor: 'rgba(255,255,255,0.1)',
+                        borderWidth: 1,
+                        padding: 12,
+                        titleFont: { family: "'Pretendard', sans-serif", size: 14 },
+                        bodyFont: { family: "'Pretendard', sans-serif", size: 13 },
+                        boxPadding: 6
+                    }
+                }
+            }
+        });
+
+        // 3. UI Logic
+        const themeListEl = document.getElementById('theme-list');
+        const emptyStateEl = document.getElementById('empty-state');
+        const contentStateEl = document.getElementById('content-state');
+        
+        function renderList() {
+            themeListEl.innerHTML = '';
+            reportData.forEach((item, index) => {
+                const li = document.createElement('li');
+                li.className = `theme-item cursor-pointer p-4 rounded-xl border border-transparent flex items-start gap-3 
+                                ${currentState.activeId === item.id ? 'active' : ''}`;
+                
+                const numBox = document.createElement('div');
+                numBox.className = `num-badge w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5
+                                    ${currentState.activeId === item.id ? '' : 'bg-slate-800 text-slate-400'}`;
+                numBox.innerText = index + 1;
+
+                const textContainer = document.createElement('div');
+                const catSpan = document.createElement('span');
+                catSpan.className = `text-[10px] font-bold uppercase tracking-widest block mb-1 
+                                     ${currentState.activeId === item.id ? 'text-blue-400' : 'text-slate-500'}`;
+                catSpan.innerText = item.category;
+
+                const titleSpan = document.createElement('span');
+                titleSpan.className = `block font-semibold text-sm md:text-base transition-colors
+                                       ${currentState.activeId === item.id ? 'text-white' : 'text-slate-300'}`;
+                titleSpan.innerText = item.title;
+
+                textContainer.appendChild(catSpan);
+                textContainer.appendChild(titleSpan);
+                li.appendChild(numBox);
+                li.appendChild(textContainer);
+
+                li.addEventListener('click', () => selectTopic(item.id));
+                themeListEl.appendChild(li);
+            });
+        }
+
+        function selectTopic(id) {
+            const data = reportData.find(d => d.id === id);
+            if (!data) return;
+
+            currentState.activeId = id;
+            currentState.visitedIds.add(id);
+            
+            renderList();
+            updateContent(data);
+            updateChartHighlight(data.chartFocus);
+        }
+
+        function updateContent(data) {
+            emptyStateEl.style.opacity = '0';
+            setTimeout(() => {
+                emptyStateEl.classList.add('hidden');
+                
+                contentStateEl.classList.remove('active');
+                contentStateEl.classList.remove('hidden');
+                
+                document.getElementById('topic-badge').innerText = data.category;
+                document.getElementById('topic-title').innerText = data.title;
+                document.getElementById('topic-q').innerText = data.q;
+                document.getElementById('topic-a').innerText = data.a;
+                
+                // Force reflow
+                void contentStateEl.offsetWidth;
+                contentStateEl.classList.add('active');
+            }, 300);
+        }
+
+        function updateChartHighlight(focusIndices) {
+            const baseBlue = '#3b82f6';
+            const baseRed = '#ef4444';
+            const highlightColor = '#f59e0b'; // Amber
+            
+            insightChart.data.datasets.forEach((dataset, datasetIndex) => {
+                const isHuman = datasetIndex === 0;
+                const baseColor = isHuman ? baseBlue : baseRed;
+                
+                const pointColors = Array(5).fill(baseColor);
+                const pointRadii = Array(5).fill(4);
+                
+                focusIndices.forEach(idx => {
+                    if(dataset.data[idx] > 0) {
+                        pointColors[idx] = highlightColor;
+                        pointRadii[idx] = 12; // Enlarged glowing point
+                    }
+                });
+                
+                dataset.pointBackgroundColor = pointColors;
+                dataset.pointBorderColor = '#fff';
+                dataset.pointRadius = pointRadii;
+            });
+            insightChart.update();
+        }
+
+        // Init
+        renderList();
+    </script>
+</body>
+</html>
